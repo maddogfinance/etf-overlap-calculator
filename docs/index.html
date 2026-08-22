@@ -80,6 +80,7 @@
           const id = key.trim().toUpperCase();
           if (!id || typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new Error(`${name} contains an invalid identifier or weight.`);
           if (id in normalized) throw new Error(`${name} contains duplicate identifier ${id}.`);
+          if (value === 0) continue;
           normalized[id] = value;
         }
         return normalized;

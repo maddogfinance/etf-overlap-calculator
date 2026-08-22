@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this reference implementation, please cite it and the dated holdings source."
+title: "ETF Overlap Calculator"
+type: software
+version: 0.1.0
+date-released: 2026-08-21
+license: MIT
+repository-code: "https://github.com/maddogfinance/etf-overlap-calculator"
+url: "https://maddogfinance.github.io/etf-overlap-calculator/"
+authors:
+  - name: "OverlapCheck contributors"

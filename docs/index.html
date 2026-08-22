@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ETF Overlap Calculator — Open Methodology Demo</title>
+    <meta name="description" content="Reproduce the minimum-weight method used to calculate holdings overlap between two portfolios." />
+    <link rel="canonical" href="https://maddogfinance.github.io/etf-overlap-calculator/" />
+    <style>
+      :root { color-scheme: light; --ink:#13231c; --muted:#5b6963; --green:#07533f; --line:#dce2de; --paper:#f7f6f1; }
+      * { box-sizing: border-box; }
+      body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+      main { width:min(980px,calc(100% - 32px)); margin:64px auto; }
+      .eyebrow { color:var(--green); font-size:.78rem; font-weight:750; letter-spacing:.13em; text-transform:uppercase; }
+      h1 { max-width:760px; margin:.3rem 0 .75rem; font-size:clamp(2.4rem,7vw,5rem); line-height:.96; letter-spacing:-.055em; }
+      .intro { max-width:700px; color:var(--muted); font-size:1.12rem; }
+      .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:36px 0 16px; }
+      label { display:block; font-weight:700; }
+      textarea { width:100%; min-height:230px; margin-top:8px; padding:16px; resize:vertical; border:1px solid var(--line); border-radius:14px; background:white; color:var(--ink); font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace; }
+      button { border:0; border-radius:999px; padding:13px 22px; background:var(--green); color:white; font:inherit; font-weight:750; cursor:pointer; }
+      button:hover { filter:brightness(.92); }
+      .result { min-height:150px; margin-top:16px; padding:24px; border:1px solid var(--line); border-radius:18px; background:white; }
+      .number { color:var(--green); font-size:clamp(3rem,9vw,6rem); font-weight:800; line-height:1; letter-spacing:-.06em; }
+      .shared { margin-top:16px; color:var(--muted); }
+      code { background:#e9ede9; border-radius:5px; padding:.12em .35em; }
+      footer { margin-top:48px; padding-top:20px; border-top:1px solid var(--line); color:var(--muted); }
+      a { color:var(--green); }
+      @media (max-width:700px) { main { margin:36px auto; } .grid { grid-template-columns:1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="eyebrow">Open methodology demo</div>
+      <h1>Measure what two portfolios hold in common.</h1>
+      <p class="intro">Enter fictional identifiers and weights. For each shared security, the calculator adds the smaller of the two weights: <code>sum(min(wA, wB))</code>.</p>
+
+      <div class="grid">
+        <label>Portfolio A
+          <textarea id="a" spellcheck="false">{
+  "AUR": 40,
+  "BCN": 25,
+  "CDR": 20,
+  "DLT": 10,
+  "ECH": 5
+}</textarea>
+        </label>
+        <label>Portfolio B
+          <textarea id="b" spellcheck="false">{
+  "AUR": 20,
+  "BCN": 30,
+  "FIR": 25,
+  "GRV": 15,
+  "HBR": 10
+}</textarea>
+        </label>
+      </div>
+
+      <button id="calculate" type="button">Calculate overlap</button>
+      <section class="result" aria-live="polite">
+        <div class="number" id="overlap">45%</div>
+        <div id="summary">overlap by weight · 2 shared positions</div>
+        <div class="shared" id="shared">BCN contributes 25%; AUR contributes 20%</div>
+      </section>
+
+      <footer>
+        Reference implementation on <a href="https://github.com/maddogfinance/etf-overlap-calculator">GitHub</a>. For real ETF holdings with dated source files, use <a href="https://overlapcheck.com">OverlapCheck</a>. Holdings overlap is not investment advice.
+      </footer>
+    </main>
+    <script>
+      const inputA = document.querySelector('#a');
+      const inputB = document.querySelector('#b');
+      const overlap = document.querySelector('#overlap');
+      const summary = document.querySelector('#summary');
+      const sharedOutput = document.querySelector('#shared');
+
+      function validate(raw, name) {
+        if (!raw || Array.isArray(raw) || typeof raw !== 'object') throw new Error(`${name} must be a JSON object.`);
+        const normalized = {};
+        for (const [key, value] of Object.entries(raw)) {
+          const id = key.trim().toUpperCase();
+          if (!id || typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new Error(`${name} contains an invalid identifier or weight.`);
+          if (id in normalized) throw new Error(`${name} contains duplicate identifier ${id}.`);
+          normalized[id] = value;
+        }
+        return normalized;
+      }
+
+      function calculate() {
+        try {
+          const a = validate(JSON.parse(inputA.value), 'Portfolio A');
+          const b = validate(JSON.parse(inputB.value), 'Portfolio B');
+          const ids = Object.keys(a).filter((id) => id in b);
+          const rows = ids.map((id) => ({ id, contribution: Math.min(a[id], b[id]) }))
+            .sort((x, y) => y.contribution - x.contribution || x.id.localeCompare(y.id));
+          const total = rows.reduce((sum, row) => sum + row.contribution, 0);
+          overlap.textContent = `${Number(total.toFixed(6))}%`;
+          summary.textContent = `overlap by weight · ${rows.length} shared position${rows.length === 1 ? '' : 's'}`;
+          sharedOutput.textContent = rows.length ? rows.map((row) => `${row.id} contributes ${row.contribution}%`).join('; ') : 'No shared identifiers.';
+        } catch (error) {
+          overlap.textContent = '—';
+          summary.textContent = error.message;
+          sharedOutput.textContent = 'Use a JSON object such as {"AUR": 40, "BCN": 25}.';
+        }
+      }
+
+      document.querySelector('#calculate').addEventListener('click', calculate);
+    </script>
+  </body>
+</html>
